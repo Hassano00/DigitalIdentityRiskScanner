@@ -1,5 +1,7 @@
 # Digital Identity Risk Scanner
 
+**GitHub repository:** https://github.com/Hassano00/DigitalIdentityRiskScanner
+
 A Flask web app that checks an **email** against public breach records
 (free XposedOrNot API, optional Have I Been Pwned support) or searches a
 **username** across public platforms (OSINT: 13 curated checks plus the local
