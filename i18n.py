@@ -652,7 +652,7 @@ AR = {
     "Add MX records so the domain can receive mail (a null MX rejects all mail).":
         "أضف سجلات MX حتى يتمكن النطاق من استقبال البريد (سجل null MX يرفض كل البريد).",
     "Publish an SPF record (v=spf1 ...) at the domain root.":
-        "انشر سجل SPF ‏(v=spf1 ...) على جذر النطاق.",
+        "انشر سجل SPF \u200f(v=spf1 ...) على جذر النطاق.",
     "SPF ends with ~all (softfail); prefer -all once all senders are listed.":
         "ينتهي SPF بـ ~all (فشل لين)؛ يُفضّل استخدام -all بعد إدراج كل المرسلين.",
     "SPF ends with ?all/+all or has no all mechanism; use -all.":
