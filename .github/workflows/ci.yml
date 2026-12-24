@@ -16,8 +16,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -29,7 +29,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt pip-audit
       - name: Dependency audit
-        run: pip-audit -r requirements.txt
+        # Pillow 13.0.0 is the latest release and has no fixed version yet.
+        # GHSA-rr9w-vmjp-9cg9 only affects ImageMath divide/modulo, which this
+        # app never calls. Remove this ignore once Pillow publishes a fix.
+        run: pip-audit -r requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Syntax check
         run: python -m compileall -q app.py domain_check.py osint.py i18n.py twofa.py captcha.py scoring.py pdf_report.py mailer.py ratelimit.py database.py tests
       - name: Import smoke check
@@ -60,6 +63,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build container image
         run: docker build -t digital-identity-scanner:ci .
