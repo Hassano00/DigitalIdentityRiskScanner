@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Scan Results') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        {% include "_nav_user.html" %}
+        {% if status == "found" or status == "clean" or status == "osint" %}
+            <span class="status"><i class="dot"></i> {{ t('Analysis Complete') }}</span>
+        {% else %}
+            <span class="status status-warning"><i class="dot"></i> {{ t('Analysis Incomplete') }}</span>
+        {% endif %}
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <p class="tagline">{{ t('YOUR SECURITY REPORT') }}</p>
+            <h1>{{ t('Scan Results') }}</h1>
+            <p class="description">{{ t('Analysis report for:') }} {{ identifier }}</p>
+            {% if scan_type == "username" %}
+                <p class="muted center">{{ t('OSINT username search: {found} public profiles found on {checked} checked platforms.').format(found=profiles|length, checked=sites_checked) }}</p>
+            {% elif source %}
+                <p class="muted center">{{ t('Breach data source:') }} {{ source }}</p>
+            {% endif %}
+        </section>
+
+        {% if zero_risk %}
+        <div class="celebration" role="status" aria-live="polite">
+            <span class="celebration-emoji" aria-hidden="true">🎉</span>
+            <div>
+                <strong>{{ t('Zero risk found!') }}</strong>
+                <p>{{ t('Great news — this scan found no risk signals. Keep using unique passwords and two-factor authentication.') }}</p>
+            </div>
+            <span class="celebration-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        {% endif %}
+
+        <section class="features">
+
+            <!-- ===== Card 1: Risk Score ===== -->
+            <div class="feature-card">
+                <h3>{{ t('Risk Score') }}</h3>
+
+                {% if status == "found" or status == "clean" or status == "osint" %}
+
+                    <p class="score-number" dir="ltr">{{ risk_score }} / 100</p>
+                    {% if risk_score >= 100 %}<p class="muted">{{ t('Maximum score reached: extra answers cannot raise it further.') }}</p>{% endif %}
+
+                    <div class="risk-bar">
+                        <div class="risk-fill risk-{{ risk_class }}" style="width: {{ risk_score }}%;"></div>
+                    </div>
+
+                    <p class="risk-level risk-{{ risk_class }}">{{ t(risk_level) }}</p>
+
+                    {% if risk_level == "Incomplete Assessment" %}
+                        <p class="note">{{ t('Some breach details were unavailable, so this score may be lower than your real risk.') }}</p>
+                    {% endif %}
+
+                    {% if accuracy and accuracy.show %}
+                    <details class="accuracy-card" id="accuracy"{% if not accuracy.done %} open{% endif %}>
+                        <summary>🎯 {{ t('Want a more accurate result?') }}</summary>
+                        <p class="muted small">{{ t('Answer in one tap. Your score and radar update instantly, with no new lookup.') }}</p>
+
+                        {% if accuracy.reuse %}
+                        <form method="POST" action="{{ url_for('scan_answers', scan_id=scan_id) }}" class="q-row">
+                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                            <p class="q-text">{{ t('Did you use the leaked password on other websites?') }}</p>
+                            <div class="q-buttons" role="group" aria-label="{{ t('Did you use the leaked password on other websites?') }}">
+                                <button type="submit" name="reuse" value="yes" class="q-btn{% if accuracy.reuse_value in ('some', 'same') %} active{% endif %}">{{ t('Yes') }}</button>
+                                <button type="submit" name="reuse" value="no" class="q-btn{% if accuracy.reuse_value == 'unique' %} active{% endif %}">{{ t('No') }}</button>
+                                <button type="submit" name="reuse" value="unsure" class="q-btn{% if 'reuse' in accuracy.answered and not accuracy.reuse_value %} active{% endif %}">{{ t('Not sure') }}</button>
+                            </div>
+                        </form>
+                        {% endif %}
+
+                        {% if accuracy.mfa %}
+                        <form method="POST" action="{{ url_for('scan_answers', scan_id=scan_id) }}" class="q-row">
+                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                            <p class="q-text">{{ t('Is two-factor authentication turned on for your important accounts?') }}</p>
+                            <div class="q-buttons" role="group" aria-label="{{ t('Is two-factor authentication turned on for your important accounts?') }}">
+                                <button type="submit" name="mfa" value="yes" class="q-btn{% if accuracy.mfa_value in ('app', 'sms') %} active{% endif %}">{{ t('Yes') }}</button>
+                                <button type="submit" name="mfa" value="no" class="q-btn{% if accuracy.mfa_value == 'none' %} active{% endif %}">{{ t('No') }}</button>
+                                <button type="submit" name="mfa" value="unsure" class="q-btn{% if 'mfa' in accuracy.answered and not accuracy.mfa_value %} active{% endif %}">{{ t('Not sure') }}</button>
+                            </div>
+                        </form>
+                        {% endif %}
+
+                        {% if current_user %}
+                            <p class="muted small">{{ t('Saved to your account: these answers apply to all your future scans.') }}</p>
+                        {% else %}
+                            <p class="muted small"><a class="nav-link" href="/login">{{ t('Log in') }}</a> {{ t('to save these answers for your next scans.') }}</p>
+                        {% endif %}
+                    </details>
+                    {% endif %}
+
+                    {% if risk_factors %}
+                        <hr>
+                        <h4>{{ t('Score Breakdown') }}</h4>
+                        {% for factor in risk_factors %}
+                            <p>• {{ factor|td }}</p>
+                        {% endfor %}
+                    {% endif %}
+
+                {% elif status == "rate_limited" %}
+                    <p class="score-number">{{ t('Try Again Soon') }}</p>
+                    <p>{{ t('Too many requests were sent to the breach database. Please wait a minute and scan again.') }}</p>
+
+                {% elif status == "auth_error" %}
+                    <p class="score-number">{{ t('Service Error') }}</p>
+                    <p>{{ t('The breach database rejected the API key. Check the') }} <code>HIBP_API_KEY</code> {{ t('setting.') }}</p>
+
+                {% else %}
+                    <p class="score-number">{{ t('Not Available') }}</p>
+                    <p>{{ t('We could not complete the analysis. Check your internet connection and try again.') }}</p>
+                {% endif %}
+            </div>
+
+            <!-- ===== Card 2: Detected Risks / Public profiles ===== -->
+            <div class="feature-card">
+                <h3>{% if scan_type == "username" %}{{ t('Public Profiles') }}{% else %}{{ t('Detected Risks') }}{% endif %}</h3>
+
+                {% if status == "osint" %}
+                    <p class="score-number">{{ profiles|length }}</p>
+                    <p>{{ t('Public profiles were found on {found} of {checked} checked platforms.').format(found=profiles|length, checked=sites_checked) }}</p>
+
+                    {% for profile in profiles %}
+                        <div class="breach-item profile-item">
+                            {% if profile.avatar %}
+                                <img class="profile-avatar" src="{{ profile.avatar }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+                            {% else %}
+                                <span class="profile-avatar placeholder">{{ profile.site[:1] }}</span>
+                            {% endif %}
+                            <div class="profile-body">
+                                <h4>{{ profile.site }}
+                                    {% if profile.avatar_group is defined and profile.avatar_group is not none %}
+                                        <span class="pill pill-avatar">{{ t('same avatar') }}</span>
+                                    {% endif %}
+                                </h4>
+                                <p>{{ profile.category|td }}{% if profile.display_name %} · {{ profile.display_name }}{% endif %}</p>
+                                {% if profile.details %}<p>{{ profile.details }}</p>{% endif %}
+                                {% if profile.bio %}<p class="muted">{{ profile.bio }}</p>{% endif %}
+                                <p><a href="{{ profile.url }}" target="_blank" rel="noopener noreferrer">{{ profile.url }}</a></p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p>{{ t('No public profile was found for this username on the checked platforms.') }}</p>
+                    {% endfor %}
+
+                    {% if sites_failed %}
+                        <p class="note">{{ t('{count} platform(s) blocked the request or timed out, so this result is partial. Those platforms were not counted as missing.').format(count=sites_failed) }}</p>
+                    {% endif %}
+
+                {% elif status == "found" %}
+                    <p class="score-number">{{ breaches|length }}</p>
+
+                    {% for breach in breaches %}
+                        {% if loop.index == top + 1 %}
+                        <details class="more-list">
+                            <summary>{{ t('Show all breaches') }} (+{{ loop.length - top }})</summary>
+                        {% endif %}
+                        <div class="breach-item">
+                            <h4>{{ breach.Name }}</h4>
+
+                            {% if breach.Domain %}
+                                <p>{{ t('Domain:') }} {{ breach.Domain }}</p>
+                            {% endif %}
+
+                            {% if breach.BreachDate %}
+                                <p class="breach-date">{{ t('Breach Date:') }} {{ breach.BreachDate }}</p>
+                            {% endif %}
+
+                            {% set has_details = breach.DataClasses or breach.Description or breach.Industry or breach.Records or breach.PasswordRisk or (breach.Verified is defined and breach.Verified is not none) or breach.References %}
+                            {% if has_details %}
+                            <details class="breach-details">
+                                <summary>{{ t('Leaked data details') }}</summary>
+                                <dl class="breach-facts">
+                                    {% if breach.DataClasses %}
+                                    <dt>{{ t('Leaked data') }}</dt>
+                                    <dd class="breach-classes">{% for item in breach.DataClasses %}<span class="pill pill-low">{{ item|td }}</span>{% endfor %}</dd>
+                                    {% endif %}
+                                    {% if breach.Records %}<dt>{{ t('Records affected') }}</dt><dd>{{ breach.Records }}</dd>{% endif %}
+                                    {% if breach.Industry %}<dt>{{ t('Industry') }}</dt><dd>{{ breach.Industry|td }}</dd>{% endif %}
+                                    {% if breach.PasswordRisk %}<dt>{{ t('Password risk') }}</dt><dd>{{ breach.PasswordRisk|td }}</dd>{% endif %}
+                                    {% if breach.Verified is defined and breach.Verified is not none %}<dt>{{ t('Verified breach') }}</dt><dd>{{ t('Yes') if breach.Verified else t('No') }}</dd>{% endif %}
+                                    {% if breach.Description %}<dt>{{ t('What happened') }}</dt><dd>{{ breach.Description }}</dd>{% endif %}
+                                    {% if breach.References %}
+                                    <dt>{{ t('References') }}</dt>
+                                    <dd class="breach-refs">{% for ref in breach.References %}<a href="{{ ref }}" target="_blank" rel="noopener noreferrer">{{ ref }}</a>{% endfor %}</dd>
+                                    {% endif %}
+                                </dl>
+                            </details>
+                            {% else %}
+                                <p>{{ t('Additional breach details are unavailable.') }}</p>
+                            {% endif %}
+                        </div>
+                        {% if loop.last and loop.length > top %}</details>{% endif %}
+                    {% endfor %}
+
+                {% elif status == "clean" %}
+                    <p class="score-number">0</p>
+                    <p>{{ t('No breaches found.') }}</p>
+
+                {% else %}
+                    <p>{{ t('No results available.') }}</p>
+                {% endif %}
+
+                {% if status == "found" or status == "clean" or status == "osint" %}
+                    <hr>
+                    <h4>{{ t('Digital Footprint') }}</h4>
+                    {% if footprint %}
+                        {% for item in footprint %}
+                            <p>• {{ item|td }}</p>
+                        {% endfor %}
+                    {% else %}
+                        <p>{{ t('No public footprint indicators found.') }}</p>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <!-- ===== Card 3: Recommendations ===== -->
+            <div class="feature-card">
+                <h3>{{ t('Recommendations') }}</h3>
+
+                {% if recommendations %}
+                    {% for icon, text in recommendations %}
+                        <div class="recommendation-item">
+                            <span>{{ icon }}</span>
+                            <p>{{ text|td }}</p>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>{{ t('Complete a successful scan to receive recommendations.') }}</p>
+                {% endif %}
+            </div>
+
+        </section>
+
+        {% if password_advice %}
+        <section class="analytics-section password-advice-section" id="password-generator">
+            <div class="section-head">
+                <h2>🔐 {{ t('Generate a strong password') }}</h2>
+                <p class="muted">{{ t('The scan found leaked or weak passwords linked to this email. Create a new random password and replace the old one on every account that used it.') }}</p>
+            </div>
+            <div class="password-gen-card">
+                <div class="password-gen-controls">
+                    <label for="password-gen-length">{{ t('Password length') }}</label>
+                    <select id="password-gen-length">
+                        <option value="12">12</option>
+                        <option value="16" selected>16</option>
+                        <option value="20">20</option>
+                        <option value="24">24</option>
+                    </select>
+                    <button type="button" class="scan-btn" id="password-gen-generate">{{ t('Generate password') }}</button>
+                </div>
+                <output id="password-gen-output" class="password-gen-output" dir="ltr" aria-live="polite"
+                        aria-label="{{ t('Generated password') }}"></output>
+                <div class="password-gen-actions">
+                    <button type="button" class="scan-btn secondary" id="password-gen-copy" hidden>{{ t('Copy') }}</button>
+                    <span class="tool-note" id="password-gen-note" aria-live="polite"></span>
+                </div>
+                <p class="tool-note">{{ t("Generated locally with the browser's secure random generator. It is never sent or stored.") }}</p>
+                <p class="tool-note">{{ t('A password manager can store this password for you.') }}</p>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if status == "found" or status == "clean" or status == "osint" %}
+
+        <!-- ===== Breach analytics / risk radar ===== -->
+        {% set timeline_total = (analytics.timeline | sum(attribute="count")) if analytics and analytics.timeline else 0 %}
+        {% if analytics and (timeline_total or analytics.exposed_data or analytics.industries or analytics.password_strength) %}
+        <section class="analytics-section">
+            <div class="section-head">
+                <h2>📊 {{ t('Breach Analytics') }}</h2>
+                <p class="muted">{{ t('A deeper look at when the leaks happened and what data they exposed.') }}</p>
+            </div>
+
+            <div class="chart-grid">
+                {% if timeline_total %}
+                <div class="chart-card wide">
+                    <h3>{{ t('Breaches by year') }}</h3>
+                    <div class="chart-box"><canvas id="chart-timeline"></canvas></div>
+                </div>
+                {% endif %}
+
+                {% if analytics.exposed_data %}
+                <div class="chart-card">
+                    <h3>{{ t('Exposed data types') }}</h3>
+                    <div class="chart-box"><canvas id="chart-exposed"></canvas></div>
+                </div>
+                {% endif %}
+
+                {% if analytics.industries %}
+                <div class="chart-card">
+                    <h3>{{ t('Industries affected') }}</h3>
+                    <div class="chart-box"><canvas id="chart-industries"></canvas></div>
+                </div>
+                {% endif %}
+
+                {% if analytics.password_strength %}
+                <div class="chart-card">
+                    <h3>{{ t('Password strength in leaks') }}</h3>
+                    <div class="chart-box"><canvas id="chart-strength"></canvas></div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if radar %}
+        <section class="analytics-section">
+            <div class="section-head">
+                <h2>🕸️ {{ t('Risk radar') }}</h2>
+                <p class="muted">{{ t('Six axes from 0 (safe) to 100 (risky) explaining the score above.') }}</p>
+            </div>
+            <div class="chart-card radar-card">
+                <div class="chart-box radar-box"><canvas id="chart-radar"></canvas></div>
+                {% set pending = radar | selectattr('assessed', 'defined') | rejectattr('assessed') | map(attribute='label') | list %}
+                {% if pending %}
+                <p class="muted small radar-pending">{{ t('Not assessed yet (faded points):') }} {{ pending | map('td') | join(', ') }}</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ===== Email domain security posture ===== -->
+        {% if public_domain %}
+        <section class="panel"><p class="muted">{{ t('Your email provider manages its domain security settings, so there is nothing for you to change.') }}</p></section>
+        {% endif %}
+        {% if domain_result %}
+        <section class="analytics-section">
+            <div class="section-head">
+                <h2>🌐 {{ t('Email Domain Security') }}</h2>
+                <p class="muted">{{ t('Public DNS records that decide whether attackers can spoof this domain.') }}</p>
+            </div>
+
+            <div class="domain-grid">
+                <div class="feature-card domain-grade-card">
+                    <h3>{{ t('Grade') }}</h3>
+                    <p class="grade grade-{{ domain_result.grade | lower }}">{{ domain_result.grade }}</p>
+                    <p class="muted">{{ domain_result.score }}/100 · {{ domain_result.domain }}</p>
+                </div>
+
+                <div class="feature-card domain-detail-card">
+                    <table class="domain-table">
+                        <tbody>
+                            <tr>
+                                <th>{{ t('SPF') }}</th>
+                                <td>
+                                    <span class="pill {{ 'pill-low' if domain_result.spf.present else 'pill-high' }}">
+                                        {{ t('present') if domain_result.spf.present else t('missing') }}
+                                    </span>
+                                    {% if domain_result.spf.qualifier %}<code>{{ domain_result.spf.qualifier }}</code>{% endif %}
+                                    {% if domain_result.spf.record %}<p class="muted small">{{ domain_result.spf.record }}</p>{% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>{{ t('DMARC') }}</th>
+                                <td>
+                                    <span class="pill {{ 'pill-low' if domain_result.dmarc.present else 'pill-high' }}">
+                                        {{ t('present') if domain_result.dmarc.present else t('missing') }}
+                                    </span>
+                                    {% if domain_result.dmarc.policy %}<code>p={{ domain_result.dmarc.policy }}</code>{% endif %}
+                                    {% if domain_result.dmarc.record %}<p class="muted small">{{ domain_result.dmarc.record }}</p>{% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>{{ t('DKIM') }}</th>
+                                <td>
+                                    {% if domain_result.dkim %}
+                                        <span class="pill pill-low">{{ t('found') }}</span> {{ domain_result.dkim | join(', ') }}
+                                    {% else %}
+                                        <span class="pill pill-moderate">{{ t('not detected') }}</span>
+                                        <span class="muted">{{ t('common selectors were checked') }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>{{ t('MX') }}</th>
+                                <td>
+                                    {% if domain_result.null_mx %}
+                                        <span class="pill pill-moderate">{{ t('null MX') }}</span> <span class="muted">{{ t('domain does not receive mail') }}</span>
+                                    {% elif domain_result.mx %}
+                                        <span class="pill pill-low">{{ t('present') }}</span>
+                                        <p class="muted small">{{ domain_result.mx | join(' · ') }}</p>
+                                    {% else %}
+                                        <span class="pill pill-high">{{ t('missing') }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>{{ t('DNSSEC') }}</th>
+                                <td>
+                                    <span class="pill {{ 'pill-low' if domain_result.dnssec == 'validated' else ('pill-moderate' if domain_result.dnssec == 'signed' else 'pill-high') }}">
+                                        {{ t(domain_result.dnssec) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% if domain_result.recommendations %}
+            <div class="feature-card recommendations-follow">
+                <h3>{{ t('Recommendations') }}</h3>
+                {% for rec in domain_result.recommendations %}
+                    <div class="recommendation-item"><span>🌐</span><p>{{ rec|td }}</p></div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- ===== Identity graph (username scans) ===== -->
+        {% if scan_type == "username" and profiles %}
+        <section class="analytics-section">
+            <div class="section-head">
+                <h2>🔗 {{ t('Identity Graph') }}</h2>
+                <p class="muted">
+                    {{ t('One username, {count} public profiles.').format(count=profiles|length) }}
+                    {% if avatar_groups %} {{ t('{count} avatar match group(s) found.').format(count=avatar_groups|length) }}{% endif %}
+                </p>
+            </div>
+            <div class="graph-card">
+                <div class="graph-wrap">
+                    <svg id="identity-graph" role="img" aria-label="{{ t('Identity graph linking the username to public profiles') }}"></svg>
+                </div>
+                {% if avatar_groups %}
+                <div class="graph-legend">
+                    {% for group in avatar_groups %}
+                        <span class="legend-item"><i class="legend-dot g{{ loop.index0 % 5 }}"></i> {{ t('Same avatar reused') }}: {{ group.sites | join(', ') }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ===== Infostealer / paste exposure ===== -->
+        {% if threat %}
+        <section class="analytics-section">
+            <div class="section-head">
+                <h2>🦠 {{ t('Stealer & Paste Exposure') }}</h2>
+                <p class="muted">{{ t('Aggregate counts only. No credentials, IPs or computer names are shown or stored.') }}</p>
+            </div>
+
+            <div class="threat-grid">
+                {% set hs = threat.infostealer or {} %}
+                <div class="feature-card">
+                    <h3>{{ t('Infostealer logs') }}</h3>
+                    {% if hs.status == "found" %}
+                        <p class="score-number warn-number">{{ hs.count }}</p>
+                        <p>{{ t('This identifier appears in {count} malware log record(s).').format(count=hs.count) }}</p>
+                        {% if hs.families %}<p>{{ t('Malware families:') }} <b>{{ hs.families | join(', ') }}</b></p>{% endif %}
+                        {% if hs.dates %}<p>{{ t('Latest compromise:') }} {{ hs.dates[0] }}</p>{% endif %}
+                        <p class="note">{{ t('A saved password on an infected computer is exposed even if the website itself was never breached. Change passwords from a clean device.') }}</p>
+                    {% elif hs.status == "clean" %}
+                        <p class="score-number ok-number">0</p>
+                        <p>{{ t('No infostealer records were found for this identifier.') }}</p>
+                    {% else %}
+                        <p class="muted">{{ t('The infostealer check is unavailable right now') }} ({{ hs.status }}).</p>
+                    {% endif %}
+                </div>
+
+                <div class="feature-card">
+                    <h3>{{ t('Public pastes') }}</h3>
+                    {% set pastes = threat.pastes or {} %}
+                    {% if pastes.count %}
+                        <p class="score-number warn-number">{{ pastes.count }}</p>
+                        <p>{{ t('Paste records found for this identifier.') }}</p>
+                        {% if pastes.domains %}<p class="muted">{{ pastes.domains }}</p>{% endif %}
+                        {% if pastes.dates %}<p class="muted">{{ t('Dates:') }} {{ pastes.dates }}</p>{% endif %}
+                    {% else %}
+                        <p class="score-number ok-number">0</p>
+                        <p>{{ t('No public paste mentions were found.') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        {% endif %}
+
+        <div class="scan-again-container">
+            {% if scan_id %}
+                <a href="{{ url_for('report_pdf', scan_id=scan_id) }}" class="scan-again-btn secondary">⬇ {{ t('Download PDF report') }}</a>
+            {% endif %}
+            {% if current_user %}
+                <form method="POST" action="/watchlist/add" class="inline-form">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="identifier" value="{{ identifier }}">
+                    <button type="submit" class="scan-again-btn secondary">＋ {{ t('Add to watchlist') }}</button>
+                </form>
+            {% endif %}
+            <a href="/" class="scan-again-btn">{{ t('Scan Another') }}</a>
+        </div>
+
+    </main>
+
+    {% if scan_id and not current_user %}
+    <p class="muted center">{{ t('Want to keep this report?') }} <a class="nav-link" href="/register">{{ t('Create a free account') }}</a> {{ t('to save your scan history and monitor this identifier.') }}</p>
+    {% endif %}
+
+    <footer>
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+        </svg>
+        Digital Identity Risk Scanner © 2026
+    </footer>
+
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+    <script type="application/json" id="scan-data">{{ {"analytics": analytics or {}, "radar": radar or [], "profiles": profiles or [], "groups": avatar_groups or [], "identifier": identifier or ""} | tojson }}</script>
+    <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='password-generator.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='charts.js') }}" defer></script>
+
+    {% if scan_type == "username" and profiles %}
+    <script src="{{ url_for('static', filename='identity-graph.js') }}" defer></script>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

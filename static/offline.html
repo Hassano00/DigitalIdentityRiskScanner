@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a84ff">
+    <title>Offline - Digital Identity Risk Scanner</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #07142b 0%, #040b18 100%);
+            color: #e8f4ff;
+            font-family: "Segoe UI", Arial, sans-serif;
+            text-align: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .card {
+            max-width: 460px;
+            padding: 34px 28px;
+            background: rgba(13, 27, 52, 0.85);
+            border: 1px solid #1d3a63;
+            border-radius: 16px;
+        }
+        h1 { font-size: 22px; margin: 0 0 12px; }
+        p { color: #a9bdd6; line-height: 1.6; margin: 0 0 14px; }
+        .ar { direction: rtl; }
+        a {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 12px 26px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #0a84ff, #1ea0ff);
+            color: #fff;
+            text-decoration: none;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div aria-hidden="true" style="font-size:44px;margin-bottom:8px;">📡</div>
+        <h1>You are offline</h1>
+        <p>The scanner needs an internet connection to check breaches and public profiles. Scans and account data are never stored on this device.</p>
+        <p class="ar" lang="ar" dir="rtl">أنت غير متصل بالإنترنت. يحتاج الفاحص إلى اتصال بالإنترنت للتحقق من التسريبات والملفات العامة. لا تُحفظ نتائج الفحص أو بيانات الحساب على هذا الجهاز.</p>
+        <a href="/">Try again · إعادة المحاولة</a>
+    </main>
+</body>
+</html>

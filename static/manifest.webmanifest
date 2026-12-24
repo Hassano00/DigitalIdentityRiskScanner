@@ -1,0 +1,35 @@
+{
+  "name": "Digital Identity Risk Scanner",
+  "short_name": "ID Risk Scanner",
+  "description": "Check email breaches, username exposure and email domain security.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040b18",
+  "theme_color": "#0a84ff",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["security", "utilities"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

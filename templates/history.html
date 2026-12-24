@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('My Scan History') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity') }} <b>{{ t('Scanner') }}</b></span>
+        </div>
+        {% include "_nav_user.html" %}
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <p class="tagline">{{ t('YOUR ACCOUNT') }}</p>
+            <h1>{{ t('Scan') }} <span>{{ t('History') }}</span></h1>
+            <p class="description">{{ t('Your previous scans are private and only visible to you.') }}</p>
+        </section>
+
+        <section class="panel">
+            {% if scans %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>{{ t('Date (UTC)') }}</th><th>{{ t('Scanned') }}</th><th>{{ t('Type') }}</th><th>{{ t('Score') }}</th><th>{{ t('Level') }}</th><th>{{ t('Findings') }}</th><th>{{ t('Report') }}</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for s in scans %}
+                                <tr>
+                                    <td>{{ s.date }}</td>
+                                    <td>{{ s.identifier }}</td>
+                                    <td>{% if s.type == "username" %}{{ t('Username (OSINT)') }}{% else %}{{ t('Email') }}{% endif %}</td>
+                                    <td>{{ s.score }}</td>
+                                    <td><span class="pill pill-{{ s.cls }}">{{ s.level|td }}</span></td>
+                                    <td>{% if s.type == "username" %}{{ s.profiles }} {{ t('profile(s)') }}{% else %}{{ s.breaches }} {{ t('breach(es)') }}{% endif %}</td>
+                                    <td>
+                                        <a class="nav-link" href="{{ url_for('view_scan', scan_id=s.id) }}">{{ t('View') }}</a> ·
+                                        <a class="nav-link" href="{{ url_for('report_pdf', scan_id=s.id) }}">{{ t('PDF') }}</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="muted">{{ t('No scans yet. Run your first scan from the home page.') }}</p>
+            {% endif %}
+        </section>
+
+        <div class="scan-again-container">
+            <a href="/" class="scan-again-btn">{{ t('New Scan') }}</a>
+        </div>
+
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Digital Identity Scanner') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>Digital Identity <b>Scanner</b></span>
+        </div>
+        {% include "_nav_user.html" %}
+        <span class="status"><i class="dot"></i> {{ t('System Ready') }}</span>
+    </header>
+
+    <main class="container">
+
+        <section class="hero hero-home">
+
+            <!-- Shield artwork -->
+            <div class="hero-art" aria-hidden="true">
+                <svg viewBox="0 0 220 260" class="shield-art">
+                    <defs>
+                        <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#1fb6ff" stop-opacity=".35"/>
+                            <stop offset="1" stop-color="#0a4a9e" stop-opacity=".15"/>
+                        </linearGradient>
+                        <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#38c6ff"/>
+                            <stop offset="1" stop-color="#0a84ff"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M110 10 L194 42 V118 C194 177 156 222 110 248 C64 222 26 177 26 118 V42 Z"
+                          fill="url(#sg)" stroke="#2cc1ff" stroke-width="5" stroke-linejoin="round"/>
+                    <path d="M110 28 L178 54 V118 C178 168 147 206 110 228 C73 206 42 168 42 118 V54 Z"
+                          fill="none" stroke="#1fb6ff" stroke-opacity=".5" stroke-width="2"/>
+                    <path d="M84 118 V98 a26 26 0 0 1 52 0 V118" fill="none" stroke="url(#lg)" stroke-width="12" stroke-linecap="round"/>
+                    <rect x="70" y="114" width="80" height="68" rx="12" fill="url(#lg)"/>
+                    <circle cx="110" cy="142" r="8" fill="#06203f"/>
+                    <rect x="106" y="146" width="8" height="20" rx="3" fill="#06203f"/>
+                </svg>
+            </div>
+
+            <div class="hero-content">
+                <p class="tagline">{{ t('YOUR DIGITAL SECURITY STARTS HERE') }}</p>
+
+                <h1>{{ t('Protect Your') }} <span>{{ t('Digital Identity') }}</span></h1>
+
+                <p class="description">
+                    {{ t('Discover your online exposure and understand the risks associated with your digital footprint.') }}
+                </p>
+
+                <div class="scan-box">
+                    <h2 class="scan-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+                        </svg>
+                        {{ t('Start Your Security Scan') }}
+                    </h2>
+
+                    <form action="/scan" method="POST">
+                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+                        {% if error %}
+                            <p class="error-message" role="alert">{{ t(error) }}</p>
+                        {% endif %}
+
+                        <div class="scan-row">
+                            <label class="input-wrap" for="identifier">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>
+                                </svg>
+                                <span class="sr-only">{{ t('Email or username') }}</span>
+                                <input
+                                    type="text"
+                                    id="identifier"
+                                    name="identifier"
+                                    placeholder="{{ t('Enter your email or username...') }}"
+                                    autocomplete="username"
+                                    maxlength="254"
+                                    required
+                                >
+                            </label>
+
+                            <button type="submit" class="scan-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                                    <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                                    <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+                                    <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+                                </svg>
+                                {{ t('Scan Now →') }}
+                            </button>
+                        </div>
+
+                        <details class="advanced">
+                            <summary>{{ t('Advanced options (optional)') }}</summary>
+                            <fieldset class="exposure-box">
+                                <legend>{{ t('Stealer & Paste Exposure') }}</legend>
+                                <label class="check"><input type="checkbox" name="threat_check" value="1"> {{ t('I own this identifier and consent to a stealer/paste exposure check') }}</label>
+                            </fieldset>
+                        </details>
+
+                        <p class="tool-note">{{ t('Scan first, then refine the score with two quick questions.') }}</p>
+
+                        <p class="privacy-note">
+                            🔒 {{ t('Guests: nothing identifying is saved. Signed-in users keep a private scan history.') }}
+                        </p>
+
+                    {% if captcha_on %}
+                        <div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0">
+                            <img src="{{ url_for('captcha_image') }}" alt="CAPTCHA" width="190" height="64">
+                            <input type="text" name="captcha" inputmode="numeric" maxlength="5" required autocomplete="off"
+                                   placeholder="{{ t('Type the numbers') }}" style="max-width:180px">
+                        </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="info-grid">
+
+            <div class="info-card accent-blue">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3>{{ t('Email Exposure') }}</h3>
+                    <p>{{ t('Check if your email or username has been involved in known data breaches.') }}</p>
+                </div>
+            </div>
+
+            <div class="info-card accent-purple">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12a10 10 0 0 1 20 0"/>
+                        <path d="M5 12a7 7 0 0 1 14 0v2"/>
+                        <path d="M8 15v-3a4 4 0 0 1 8 0v4a3 3 0 0 0 3 3"/>
+                        <path d="M12 12v5a3 3 0 0 1-3 3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3>{{ t('Digital Footprint') }}</h3>
+                    <p>{{ t('See what your email and public profiles reveal about you.') }}</p>
+                </div>
+            </div>
+
+            <div class="info-card accent-green">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3>{{ t('Security Insights') }}</h3>
+                    <p>{{ t('Get personalized recommendations to improve your security.') }}</p>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="tools-grid">
+
+            <div class="tool-card">
+                <h2 class="tool-title"><span aria-hidden="true">🔑</span> {{ t('Password Check') }}</h2>
+                <p class="tool-sub">{{ t('Optional: test a password against public breaches. Nothing is stored.') }}</p>
+
+                <div class="tool-row">
+                    <label class="input-wrap" for="password-input">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16.5 6.5 2.5 2.5"/><path d="m14 9 2.5 2.5"/>
+                        </svg>
+                        <span class="sr-only">{{ t('Password to test') }}</span>
+                        <input type="password" id="password-input" placeholder="{{ t('Type a password to test...') }}"
+                               autocomplete="off" spellcheck="false" maxlength="100">
+                    </label>
+                    <button type="button" class="scan-btn" id="password-check">{{ t('Check') }}</button>
+                </div>
+
+                <div class="pw-meter" role="progressbar" aria-label="{{ t('Password strength') }}"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="pw-meter-fill" id="pw-meter-fill"></div>
+                </div>
+
+                <p class="tool-note crack" id="pw-crack" aria-live="polite"></p>
+
+                <p class="tool-note" id="password-result" aria-live="polite"
+                   data-default="{{ t('Your password never leaves the browser. Only 5 characters of its SHA-1 hash are sent.') }}">
+                    {{ t('Your password never leaves the browser. Only 5 characters of its SHA-1 hash are sent.') }}
+                </p>
+            </div>
+
+            <div class="tool-card">
+                <h2 class="tool-title"><span aria-hidden="true">🖥️</span> {{ t('Browser Fingerprint') }}</h2>
+                <p class="tool-sub">{{ t('See what any website can learn about this device.') }}</p>
+
+                <button type="button" class="scan-btn tool-btn" id="fingerprint-scan">{{ t('Scan my browser') }}</button>
+
+                <table class="fp-table" id="fingerprint-table" hidden>
+                    <tbody>
+                        <tr><th>{{ t('Browser') }}</th><td id="fp-browser">—</td></tr>
+                        <tr><th>{{ t('Platform') }}</th><td id="fp-platform">—</td></tr>
+                        <tr><th>{{ t('Languages') }}</th><td id="fp-languages">—</td></tr>
+                        <tr><th>{{ t('Timezone') }}</th><td id="fp-timezone">—</td></tr>
+                        <tr><th>{{ t('Screen') }}</th><td id="fp-screen">—</td></tr>
+                        <tr><th>{{ t('CPU cores') }}</th><td id="fp-cores">—</td></tr>
+                        <tr><th>{{ t('GPU') }}</th><td id="fp-gpu">—</td></tr>
+                        <tr><th>{{ t('Canvas hash') }}</th><td id="fp-canvas">—</td></tr>
+                        <tr><th>{{ t('Fingerprint ID') }}</th><td id="fp-id">—</td></tr>
+                        <tr><th>{{ t('Public IP') }}</th><td id="fp-ip">—</td></tr>
+                        <tr><th>{{ t('Location (approx.)') }}</th><td id="fp-location">—</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+            <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+            <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+        </svg>
+        Digital Identity Risk Scanner © 2026 · <a class="nav-link" href="/api/docs">API</a>
+    </footer>
+
+    <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='password.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('API Reference') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/swagger-ui.css') }}">
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        {% include "_nav_user.html" %}
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <p class="tagline">{{ t('DEVELOPERS') }}</p>
+            <h1>{{ t('REST') }} <span>{{ t('API') }}</span></h1>
+            <p class="description">
+                {{ t('Create a key in') }} <a class="nav-link" href="/account">{{ t('Account → API keys') }}</a>{{ t(', then call') }}
+                <code>POST /api/v1/scan</code> {{ t('with the') }} <code>X-API-Key</code> {{ t('header.') }}
+            </p>
+        </section>
+
+        <section class="panel">
+            <h3>{{ t('Quick example') }}</h3>
+            <p class="muted small">{{ t('Linux / macOS terminal:') }}</p>
+            <pre class="code-block">curl -X POST "{{ base_url }}/api/v1/scan" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: ds_your_key_here" \
+  -d '{"identifier": "test@example.com"}'</pre>
+            <p class="muted small">{{ t('Windows Command Prompt (use curl.exe and keep the JSON on one line):') }}</p>
+            <pre class="code-block">curl.exe -X POST "{{ base_url }}/api/v1/scan" -H "Content-Type: application/json" -H "X-API-Key: ds_your_key_here" -d "{\"identifier\": \"test@example.com\"}"</pre>
+            <p class="muted small">{{ t('Windows PowerShell:') }}</p>
+            <pre class="code-block">Invoke-RestMethod -Method Post -Uri "{{ base_url }}/api/v1/scan" `
+  -Headers @{ "X-API-Key" = "ds_your_key_here" } `
+  -ContentType "application/json" `
+  -Body '{"identifier": "test@example.com"}'</pre>
+            <p class="muted">{{ t('Send the API key in the') }} <code>X-API-Key</code> {{ t('header only; query-string keys are rejected. The OpenAPI document is available at') }} <a class="nav-link" href="/api/openapi.json">/api/openapi.json</a>.</p>
+        </section>
+
+        <div class="swagger-wrap">
+            <div id="swagger-ui"></div>
+        </div>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='vendor/swagger-ui-bundle.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/swagger-ui-standalone-preset.js') }}"></script>
+    <script src="{{ url_for('static', filename='swagger-init.js') }}"></script>
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

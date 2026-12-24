@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Two-factor authentication') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+<main class="container">
+    <section class="login-box" style="text-align:center">
+        <h2>{{ t('Two-factor authentication') }}</h2>
+        {% if error %}<p class="error-message" role="alert">{{ t(error) }}</p>{% endif %}
+        {% if codes %}
+            <p>{{ t('Save these backup codes now. Each works once and they are not shown again.') }}</p>
+            <pre dir="ltr">{% for c in codes %}{{ c }}
+{% endfor %}</pre>
+        {% else %}
+            {% if secret %}
+                <p class="muted">{{ t('Add this key to your authenticator app, then enter the 6-digit code.') }}</p>
+                {% if qr %}<img src="{{ qr }}" alt="QR" width="200">{% endif %}
+                <p dir="ltr"><code style="word-break:break-all">{{ secret }}</code></p>
+            {% endif %}
+            <form method="POST" action="{{ action }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <input type="text" name="code" placeholder="000000" maxlength="20"
+                       autocomplete="one-time-code" required autofocus style="text-align:center">
+                <button type="submit">{{ t('Verify') }}</button>
+            </form>
+        {% endif %}
+        <p class="center"><a class="nav-link" href="{{ back }}">{{ t('Continue') }}</a></p>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Privacy Center') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        {% include "_nav_user.html" %}
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <p class="tagline">{{ t('Account') }}</p>
+            <h1>{{ t('Privacy Center') }}</h1>
+            <p class="description">{{ t('Two-factor authentication, active sessions, API keys and a full data export.') }}</p>
+        </section>
+
+        <div class="account-grid">
+
+            <div class="account-card">
+                <h3>{{ t('Profile') }}</h3>
+                <p class="muted">{{ t('Username:') }} <b>{{ user.username }}</b></p>
+                <p class="muted">{{ t('Joined:') }} <span dir="ltr">{{ user.created_at }} UTC</span></p>
+
+                <h4>{{ t('Email (optional, for alerts)') }}</h4>
+                {% if account_notice %}<p class="error-message" role="alert">{{ t(account_notice) }}</p>{% endif %}
+                {% if email_required and not email_verified %}
+                <form method="POST" action="{{ url_for('account_verify_email') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="email" name="email" placeholder="{{ t('Email') }}" maxlength="254" required>
+                    <button type="submit" class="btn-small">{{ t('Verify my email') }}</button>
+                </form>
+                {% endif %}
+                <form method="POST" action="/account/profile">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="email" name="email" value="{{ user.email or '' }}" placeholder="you@example.com"
+                           aria-label="{{ t('Email (optional, for alerts)') }}" autocomplete="email" maxlength="254">
+                    <button type="submit" class="btn-small">{{ t('Save') }}</button>
+                </form>
+                {% if smtp_ready %}
+                    <p class="muted small">{{ t('Email alerts are enabled for new watchlist findings.') }}</p>
+                {% else %}
+                    <p class="muted small">{{ t('Email alerts need SMTP settings; notifications still appear in the app.') }}</p>
+                {% endif %}
+
+                <h4>{{ t('Watchlist') }}</h4>
+                <p class="muted">{{ t('Monitor addresses and usernames for new exposure.') }}</p>
+                <a class="nav-link" href="/watchlist">{{ t('Your watchlist') }} &rarr;</a>
+
+                <h4>{{ t('Change password') }}</h4>
+                <form method="POST" action="/account/password">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="password" name="current_password" placeholder="{{ t('Current password') }}"
+                           aria-label="{{ t('Current password') }}" autocomplete="current-password" maxlength="128" required>
+                    <input type="password" name="new_password" placeholder="{{ t('New password') }}"
+                           aria-label="{{ t('New password') }}" autocomplete="new-password" minlength="8" maxlength="128" required>
+                    <input type="password" name="confirm_password" placeholder="{{ t('Confirm new password') }}"
+                           aria-label="{{ t('Confirm new password') }}" autocomplete="new-password" minlength="8" maxlength="128" required>
+                    <button type="submit" class="btn-small">{{ t('Update password') }}</button>
+                </form>
+                <p class="muted small">{{ t('Changing your password signs out your other devices.') }}</p>
+            </div>
+
+            <div class="account-card">
+                <h3>🎯 {{ t('Security profile') }}</h3>
+                <p class="muted small">{{ t('Answers used to refine the score of all your scans. Leave "Not sure" to keep it unassessed.') }}</p>
+                <form method="POST" action="{{ url_for('account_security_profile') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label class="form-label" for="sp-reuse">{{ t('Do you use the same password on more than one site?') }}</label>
+                        <select id="sp-reuse" name="reuse">
+                            <option value="unsure"{% if profile_choices.reuse == 'unsure' %} selected{% endif %}>{{ t('Not sure') }}</option>
+                            <option value="yes"{% if profile_choices.reuse == 'yes' %} selected{% endif %}>{{ t('Yes') }}</option>
+                            <option value="no"{% if profile_choices.reuse == 'no' %} selected{% endif %}>{{ t('No') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sp-mfa">{{ t('Is two-factor authentication turned on for your important accounts?') }}</label>
+                        <select id="sp-mfa" name="mfa">
+                            <option value="unsure"{% if profile_choices.mfa == 'unsure' %} selected{% endif %}>{{ t('Not sure') }}</option>
+                            <option value="yes"{% if profile_choices.mfa == 'yes' %} selected{% endif %}>{{ t('Yes') }}</option>
+                            <option value="no"{% if profile_choices.mfa == 'no' %} selected{% endif %}>{{ t('No') }}</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-small" style="margin-top: 12px;">{{ t('Save') }}</button>
+                </form>
+            </div>
+
+            <div class="account-card">
+                <h3>{{ t('Two-factor authentication') }}</h3>
+                <form method="POST" action="{{ url_for('account_2fa') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="step" value="{{ 'disable' if two_factor else 'start' }}">
+                    <input type="password" name="password" placeholder="{{ t('Password') }}" required>
+                    {% if reauth_code %}<input type="text" name="code" maxlength="20" placeholder="{{ t('Authenticator code') }}" required>{% endif %}
+                    <button type="submit" class="btn-small">{{ t('Disable') if two_factor else t('Enable') }}</button>
+                </form>
+                {% if two_factor and device_trusted %}
+                <p class="muted small">{{ t('This browser is trusted on this account, so authenticator codes are skipped here until the trust expires or you forget this browser.') }}</p>
+                {% endif %}
+            </div>
+
+            {% if device_trusted or two_factor %}
+            <div class="account-card account-wide">
+                <h3>{{ t('Trusted browser') }}</h3>
+                {% if device_trusted %}
+                <p class="muted small">{{ t('This browser is trusted on this account. Verification codes are skipped here until the trust expires or you forget this browser.') }}</p>
+                <form method="POST" action="{{ url_for('account_forget_trust') }}" class="inline-form">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-small">{{ t('Forget this browser') }}</button>
+                </form>
+                {% else %}
+                <p class="muted small">{{ t('This browser is not trusted yet. You will confirm a code once, then it is trusted here.') }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="account-card account-wide">
+                <h3>{{ t('Active sessions') }}</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>{{ t('Device') }}</th><th>{{ t('Last active') }}</th><th>{{ t('IP') }}</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for s in sessions %}
+                            <tr>
+                                <td>
+                                    <span dir="ltr">{{ s.user_agent or t('Unknown device') }}</span>
+                                    {% if s.current %}<span class="pill pill-low">{{ t('This device') }}</span>{% endif %}
+                                </td>
+                                <td class="watch-meta">{{ s.last_seen }}</td>
+                                <td class="watch-meta">{{ s.ip or '-' }}</td>
+                                <td>
+                                    <form method="POST" action="/account/sessions/{{ s.id }}/revoke" class="inline-form">
+                                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-small">{{ t('Revoke') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <form method="POST" action="/account/sessions/revoke-others" class="inline-form" style="margin-top: 16px;">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-small">{{ t('Sign out other devices') }}</button>
+                </form>
+            </div>
+
+            <div class="account-card account-wide">
+                <h3>{{ t('API keys') }}</h3>
+                <p class="muted small">{{ t('Use a key with') }} <code>X-API-Key</code> {{ t('on') }} <code>/api/v1/scan</code>. {{ t('Read the') }} <a class="nav-link" href="/api/docs">{{ t('API docs') }}</a>.</p>
+
+                {% if new_key %}
+                <div class="key-once">
+                    <b>{{ t('New API key') }}</b> &mdash; {{ t('copy it now, it is shown only once.') }}
+                    <code>{{ new_key }}</code>
+                </div>
+                {% endif %}
+
+                {% if keys %}
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Prefix') }}</th><th>{{ t('Created') }}</th><th>{{ t('Last used') }}</th><th></th></tr></thead>
+                        <tbody>
+                            {% for key in keys %}
+                            <tr>
+                                <td>{{ key.name }}</td>
+                                <td><code>{{ key.prefix }}&hellip;</code></td>
+                                <td class="watch-meta">{{ key.created_at }}</td>
+                                <td class="watch-meta">{{ key.last_used or t('Never used') }}</td>
+                                <td>
+                                    <form method="POST" action="/account/api-keys/{{ key.id }}/revoke" class="inline-form">
+                                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-small">{{ t('Revoke') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="/account/api-keys/create" class="inline-form" style="margin-top: 14px;">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="text" name="name" placeholder="{{ t('Key name (e.g. coursework-demo)') }}"
+                           aria-label="{{ t('Key name (e.g. coursework-demo)') }}" maxlength="40">
+                    <button type="submit" class="btn-small">{{ t('Create API key') }}</button>
+                </form>
+            </div>
+
+            <div class="account-card account-wide">
+                <h3>{{ t('Export my data') }}</h3>
+                <p class="muted small">{{ t('Download a JSON file with your profile, scans, watchlist, notifications and API key metadata.') }}</p>
+                <form method="POST" action="/account/export" class="inline-form">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="password" name="password" placeholder="{{ t('Current password') }}"
+                           aria-label="{{ t('Current password') }}" autocomplete="current-password" maxlength="128" required>
+{% if reauth_code %}<input type="text" name="code" maxlength="20" placeholder="{{ t('Authenticator code') }}" required>{% endif %}
+                    <button type="submit" class="btn-small">{{ t('Export my data') }}</button>
+                </form>
+            </div>
+
+            <div class="account-card account-wide danger-zone">
+                <h3>{{ t('Delete my account') }}</h3>
+                <p class="muted small">{{ t('This permanently deletes your account, saved scans, watchlist and API keys. It cannot be undone.') }}</p>
+                <form method="POST" action="/account/delete"
+                      data-confirm="{{ t('Delete your account and all saved data? This cannot be undone.') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <input type="password" name="password" placeholder="{{ t('Current password') }}"
+                           aria-label="{{ t('Current password') }}" autocomplete="current-password" maxlength="128" required>
+{% if reauth_code %}<input type="text" name="code" maxlength="20" placeholder="{{ t('Authenticator code') }}" required>{% endif %}
+                    <button type="submit" class="btn-small">{{ t('Delete my account') }}</button>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} &copy; 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='password.js') }}" defer></script>
+</body>
+</html>

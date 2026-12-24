@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ code }} - {{ t(title) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+    <main class="container">
+        <section class="login-box">
+            <p class="tagline">{{ code }}</p>
+            <h2>{{ t(title) }}</h2>
+            <p class="muted">{{ t(message) }}</p>
+            <p class="center"><a class="nav-link" href="{{ url_for('home') }}">{{ t('Back to home') }}</a></p>
+        </section>
+    </main>
+</body>
+</html>

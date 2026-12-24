@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt pip-audit
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt
+      - name: Syntax check
+        run: python -m compileall -q app.py domain_check.py osint.py i18n.py twofa.py captcha.py scoring.py pdf_report.py mailer.py ratelimit.py database.py tests
+      - name: Import smoke check
+        env:
+          SCANNER_DB: ${{ runner.temp }}/smoke.db
+          SECRET_KEY: ci-smoke-9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c1d2e3f4a
+          ADMIN_PASSWORD: ci-smoke-admin-pass-123
+          ENABLE_MONITOR: "0"
+          CAPTCHA: "0"
+          SESSION_COOKIE_SECURE: "0"
+          SMTP_HOST: ""
+        run: python -c "import app; c = app.app.test_client(); assert c.get('/health').status_code == 200; assert c.get('/manifest.webmanifest').status_code == 200; assert c.get('/sw.js').status_code == 200; print('import smoke ok')"
+      - name: Run tests
+        run: |
+          pip install pytest-cov==6.0.0
+          python -m pytest -q --cov=. --cov-report=term --cov-fail-under=60
+      - name: Lint (real errors only)
+        run: |
+          pip install ruff==0.8.4
+          ruff check --select E9,F63,F7,F82 .
+      - name: Security scan
+        run: |
+          pip install bandit==1.8.0
+          # B608: table names in SQL are constants
+          bandit -r . -ll --skip B608 -x ./tests,./.venv
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container image
+        run: docker build -t digital-identity-scanner:ci .

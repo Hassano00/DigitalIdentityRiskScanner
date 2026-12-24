@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Admin Login') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity') }} <b>{{ t('Scanner') }}</b></span>
+        </div>
+        <a class="nav-link" href="/">← {{ t('Back to scanner') }}</a>
+        {% for code, name in languages.items() %}
+        <form method="POST" action="{{ url_for('set_language', code=code) }}" style="display:inline">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn-small">{{ name }}</button>
+        </form>
+        {% endfor %}
+    </header>
+
+    <main class="container">
+        <section class="login-box">
+            <p class="tagline">{{ t('ADMIN AREA') }}</p>
+            <h2>{{ t('Admin Login') }}</h2>
+
+            <form method="POST" action="{{ url_for('admin_login') }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+                {% if error %}
+                    <p class="error-message" role="alert">{{ t(error) }}</p>
+                {% endif %}
+
+                <div class="form-group">
+                    <label class="form-label" for="password">{{ t('Password') }}</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+                </div>
+
+                {% if admin_2fa %}<input type="text" name="code" maxlength="6" placeholder="{{ t('Authenticator code') }}" autocomplete="one-time-code" required>{% endif %}
+                <button type="submit">{{ t('Sign in') }}</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='password.js') }}" defer></script>
+</body>
+</html>

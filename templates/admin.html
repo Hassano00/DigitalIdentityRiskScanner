@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Admin Dashboard') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity') }} <b>{{ t('Admin') }}</b></span>
+        </div>
+        <form method="POST" action="{{ url_for('admin_logout') }}" class="logout-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-small">{{ t('Log out') }}</button>
+        </form>
+        {% for code, name in languages.items() %}
+        <form method="POST" action="{{ url_for('set_language', code=code) }}" style="display:inline">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn-small">{{ name }}</button>
+        </form>
+        {% endfor %}
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <p class="tagline">{{ t('ADMIN DASHBOARD') }}</p>
+            <h1>{{ t('Scan <span>Statistics</span>')|safe }}</h1>
+            <p class="description">{{ t("Usage statistics. Guest scans store only a hash; signed-in users' scans are kept in their private history.") }}</p>
+        </section>
+
+        <!-- Summary numbers -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <p class="stat-label">{{ t('Total scans') }}</p>
+                <p class="stat-value">{{ total }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">{{ t('Unique identities scanned') }}</p>
+                <p class="stat-value">{{ unique }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">{{ t('Registered users') }}</p>
+                <p class="stat-value">{{ users }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">{{ t('Average risk score') }}</p>
+                <p class="stat-value">{{ avg }}<span> / 100</span></p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">{{ t('Found in breaches') }}</p>
+                <p class="stat-value">{{ breached_pct }}%<span> ({{ breached }})</span></p>
+            </div>
+        </section>
+
+        <section class="admin-grid">
+
+            <!-- Risk levels -->
+            <div class="panel">
+                <h3>{{ t('Risk levels') }}</h3>
+                {% for l in level_stats %}
+                    <div class="bar-row">
+                        <span class="bar-name">{{ l.name|td }}</span>
+                        <div class="risk-bar"><div class="risk-fill risk-{{ l.cls }}" style="width: {{ l.pct }}%;"></div></div>
+                        <span class="bar-num">{{ l.count }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Last 7 days -->
+            <div class="panel">
+                <h3>{{ t('Scans in the last 7 days') }}</h3>
+                <div class="day-chart">
+                    {% for d in days %}
+                        <div class="day-col">
+                            <span class="day-count">{{ d.count }}</span>
+                            <div class="day-bar" style="height: {{ d.pct }}%;"></div>
+                            <span class="day-label">{{ d.label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Top breaches -->
+            <div class="panel">
+                <h3>{{ t('Most common breaches') }}</h3>
+                {% if top_breaches %}
+                    {% for name, n in top_breaches %}
+                        <div class="list-row"><span>{{ name }}</span><b>{{ n }}</b></div>
+                    {% endfor %}
+                {% else %}
+                    <p class="muted">{{ t('No breaches recorded yet.') }}</p>
+                {% endif %}
+            </div>
+
+        </section>
+
+        <!-- Recent scans -->
+        <section class="panel">
+            <h3>{{ t('Recent scans') }}</h3>
+            {% if recent %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>{{ t('Time (UTC)') }}</th><th>{{ t('User ID') }}</th><th>{{ t('Domain') }}</th><th>{{ t('Score') }}</th><th>{{ t('Level') }}</th><th>{{ t('Breaches') }}</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in recent %}
+                                <tr>
+                                    <td>{{ r.created_at }}</td>
+                                    <td><code>{{ r.email_hash[:8] }}</code></td>
+                                    <td>{{ r.email_domain }}</td>
+                                    <td>{{ r.risk_score }}</td>
+                                    <td><span class="pill pill-{{ r.risk_level|lower|replace(' ', '-') }}">{{ r.risk_level|td }}</span></td>
+                                    <td>{{ r.breach_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="muted">{{ t('No scans yet. Run a scan from the home page and refresh.') }}</p>
+            {% endif %}
+        </section>
+
+        {% if notice %}<p class="muted" role="status">{{ notice|td }}</p>{% endif %}
+
+        <section class="panel">
+            <h3>{{ t('Users') }}</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>ID</th><th>{{ t('Username') }}</th><th>{{ t('Status') }}</th><th>{{ t('Sessions') }}</th><th>{{ t('API keys') }}</th><th>{{ t('Actions') }}</th></tr></thead>
+                    <tbody>
+                        {% for u in accounts %}
+                            <tr>
+                                <td>{{ u.id }}</td>
+                                <td>{{ u.username }}</td>
+                                <td>{% if u.disabled %}{{ t('Disabled') }}{% elif u.locked_until and u.locked_until > now %}{{ t('Locked') }}{% else %}{{ t('Active') }}{% endif %}</td>
+                                <td>{{ u.sessions }}</td>
+                                <td>{{ u.api_keys }}</td>
+                                <td>
+                                    {% if u.disabled %}<form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='enable') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">{{ t('Enable') }}</button></form>{% else %}<form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='disable') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">{{ t('Disable') }}</button></form>{% endif %}
+                                    <form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='unlock') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">{{ t('Unlock') }}</button></form>
+                                    <form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='signout') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">{{ t('Sign out') }}</button></form>
+                                    <form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='revoke-keys') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">{{ t('Revoke keys') }}</button></form>
+<form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='reset-2fa') }}" style="display:inline">
+                                            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-small">2FA ✕</button></form>
+                                    <form method="POST" action="{{ url_for('admin_user_action', user_id=u.id, action='delete') }}">
+                                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                        <input type="password" name="password" placeholder="{{ t('Admin password') }}" required autocomplete="off">
+                                        <button type="submit" class="btn-small">{{ t('Delete account') }}</button></form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="6">{{ t('No users yet.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h3>{{ t('Remove expired data') }}</h3>
+            <p class="muted">{{ t('Deletes scans past the retention period and stale sessions and tokens.') }}</p>
+            <form method="POST" action="{{ url_for('admin_purge') }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <input type="password" name="password" placeholder="{{ t('Admin password') }}" required autocomplete="off">
+                <button type="submit" class="btn-small">{{ t('Remove') }}</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h3>{{ t('Admin activity log') }}</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>{{ t('Time (UTC)') }}</th><th>{{ t('Action') }}</th><th>{{ t('Target') }}</th><th>IP</th></tr></thead>
+                    <tbody>
+                        {% for l in logs %}<tr><td>{{ l.at }}</td><td>{{ l.action|td }}</td><td>{{ l.target }}</td><td>{{ l.ip }}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h3>{{ t('Two-factor authentication') }}</h3>
+            <form method="POST" action="{{ url_for('admin_2fa') }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="step" value="{{ 'disable' if admin_2fa else 'start' }}">
+                <input type="password" name="password" placeholder="{{ t('Admin password') }}" required>
+                <button type="submit" class="btn-small">{{ t('Disable') if admin_2fa else t('Enable') }}</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='password.js') }}" defer></script>
+</body>
+</html>

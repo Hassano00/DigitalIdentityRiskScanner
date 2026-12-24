@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Your watchlist') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        {% include "_nav_user.html" %}
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <p class="tagline">{{ t('Your watchlist') }}</p>
+            <h1>{{ t('Watchlist') }}</h1>
+            <p class="description">{{ t('Add an email or username to monitor it daily and get notified about new breaches or profiles.') }}</p>
+        </section>
+
+        {% if error %}<p class="error-message" role="alert">{{ t(error) }}</p>{% endif %}
+
+        <section class="panel">
+            <form method="POST" action="/watchlist/add" class="watch-form">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <label class="input-wrap" for="watch-identifier">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>
+                    </svg>
+                    <input type="text" id="watch-identifier" name="identifier" maxlength="254" required
+                           placeholder="{{ t('Email or username') }}..." autocomplete="off">
+                </label>
+                <label class="check"><input type="checkbox" name="threat_check" value="1"> {{ t('I own this identifier and consent to a stealer/paste exposure check') }}</label>
+                <button type="submit" class="scan-btn">{{ t('Add') }}</button>
+            </form>
+        </section>
+
+        {% if items %}
+        <section class="panel" style="margin-top: 20px;">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ t('Scanned') }}</th>
+                            <th>{{ t('Type') }}</th>
+                            <th>{{ t('Score') }}</th>
+                            <th>{{ t('Last checked') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ item.identifier }}</td>
+                            <td><span class="pill pill-type">{% if item.kind == "username" %}{{ t('Username (OSINT)') }}{% else %}{{ t('Email') }}{% endif %}</span></td>
+                            <td>
+                                {% if item.last_score is not none %}
+                                    <span class="pill pill-{{ item.level_class }}">{{ item.last_score }}</span>
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="watch-meta">{{ item.last_checked or t('Never checked') }}</td>
+                            <td class="watch-actions">
+                                <form method="POST" action="/watchlist/{{ item.id }}/check" class="inline-form">
+                                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-small">{{ t('Check now') }}</button>
+                                </form>
+                                <form method="POST" action="/watchlist/{{ item.id }}/remove" class="inline-form">
+                                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-small">{{ t('Remove') }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="scan-again-container">
+            <form method="POST" action="/watchlist/check-all" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <button type="submit" class="scan-again-btn">↻ {{ t('Check now') }}</button>
+            </form>
+            <a href="/notifications" class="scan-again-btn secondary">{{ t('Notifications') }}</a>
+        </div>
+        {% else %}
+            <p class="muted center" style="margin-top: 24px;">{{ t('No identifiers are monitored yet.') }}</p>
+        {% endif %}
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

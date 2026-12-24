@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Reset password') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        <a class="nav-link" href="/login">{{ t('Log in') }}</a>
+    </header>
+
+    <main class="container">
+        <section class="login-box">
+            <p class="tagline">{{ t('ACCOUNT RECOVERY') }}</p>
+            <h2>{{ t('Reset password') }}</h2>
+            <p class="muted">{{ t('Enter the email saved in your profile and we will send a reset link if it matches an account.') }}</p>
+
+            <form method="POST" action="/forgot">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                {% if error %}
+                    <p class="error-message" role="alert">{{ t(error) }}</p>
+                {% endif %}
+                {% if message %}
+                    <p class="muted" role="status">{{ t(message) }}</p>
+                {% endif %}
+                <div class="form-group">
+                    <label class="form-label" for="email">{{ t('Email') }}</label>
+                    <input type="email" id="email" name="email" autocomplete="email" maxlength="254" required autofocus>
+                </div>
+                <button type="submit">{{ t('Send reset link') }}</button>
+                <p class="muted center"><a class="nav-link" href="/login">{{ t('Back to login') }}</a></p>
+            </form>
+        </section>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} &copy; 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

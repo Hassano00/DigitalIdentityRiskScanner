@@ -1,0 +1,4 @@
+# Development and CI dependencies (tests). The Docker image installs only
+# requirements.txt, so test tooling never ships to production.
+-r requirements.txt
+pytest==9.2.0

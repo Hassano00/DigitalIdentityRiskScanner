@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Notifications') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+
+    <header class="navbar">
+        <div class="logo">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5l8 3v6.2c0 4.9-3.3 8.4-8 9.8-4.7-1.4-8-4.9-8-9.8V5.5z"/>
+                <rect x="9" y="10.5" width="6" height="5" rx="1"/>
+                <path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/>
+            </svg>
+            <span>{{ t('Digital Identity Scanner') }}</span>
+        </div>
+        {% include "_nav_user.html" %}
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <p class="tagline">{{ t('Notifications') }}</p>
+            <h1>{{ t('Notifications') }}</h1>
+            <p class="description">{{ t('New since your last scan') }}</p>
+        </section>
+
+        <section class="panel">
+            {% if items %}
+                {% for item in items %}
+                <div class="notification-row{% if not item.read_at %} unread{% endif %}">
+                    <div class="notification-body">
+                        <h4>{{ tn(item.title) }}</h4>
+                        <p>{{ item.message|td }}</p>
+                        <p class="notification-date">{{ item.created_at }} UTC</p>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <form method="POST" action="/notifications/read" class="inline-form" style="margin-top: 18px;">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-small">{{ t('Mark all as read') }}</button>
+                </form>
+            {% else %}
+                <p class="muted">{{ t('No notifications yet.') }}</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer>{{ t('Digital Identity Risk Scanner') }} © 2026</footer>
+
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body>
+</html>

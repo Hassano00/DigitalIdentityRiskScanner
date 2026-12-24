@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('Verify your email') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% include "_pwa_head.html" %}
+</head>
+<body {% include "_body_i18n.html" %}>
+    <main class="container">
+        <section class="login-box" style="text-align:center">
+            <h2>{{ t('Verify your email') }}</h2>
+            <p class="muted">{% if hint %}{{ t(hint) }}{% else %}{{ t('If the email can be used, we sent a message to it. Enter the 6-digit code.') }}{% endif %}</p>
+            {% if error %}<p class="error-message" role="alert">{{ t(error) }}</p>{% endif %}
+            <form method="POST" action="{{ action or url_for('register_verify') }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <input type="text" name="code" placeholder="000000" style="text-align:center;font-size:24px;letter-spacing:8px" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+                <button type="submit">{{ t('Verify') }}</button>
+            </form>
+            {% if notice %}<p class="muted" role="status">{{ t(notice) }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('resend_code') }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="kind" value="{{ 'code' if action else 'signup' }}">
+                <button type="submit" class="btn-small" style="margin-top:14px">{{ t('Resend code') }}</button>
+            </form>
+            <p class="center"><a class="nav-link" href="{{ url_for('register') }}">{{ t('Start again') }}</a></p>
+        </section>
+    </main>
+</body>
+</html>

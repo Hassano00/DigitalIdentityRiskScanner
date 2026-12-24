@@ -1,0 +1,41 @@
+services:
+  scanner:
+    # Run exactly one replica: rate limits, caches and the watchlist scheduler
+    # live in process memory (see README, "Limitations and disclaimers").
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-5000}:5000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY to a random value of at least 32 characters}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to at least 10 characters}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-1}
+      ENABLE_MONITOR: ${ENABLE_MONITOR:-0}
+      MONITOR_INTERVAL_MINUTES: ${MONITOR_INTERVAL_MINUTES:-1440}
+      WATCHLIST_BATCH_TIMEOUT: ${WATCHLIST_BATCH_TIMEOUT:-40}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      MAX_WATCHLIST: ${MAX_WATCHLIST:-20}
+      MAX_API_KEYS: ${MAX_API_KEYS:-10}
+      BREACH_PROVIDER: ${BREACH_PROVIDER:-auto}
+      HIBP_API_KEY: ${HIBP_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      PUBLIC_DEPLOYMENT: ${PUBLIC_DEPLOYMENT:-0}
+      CAPTCHA: ${CAPTCHA:-1}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TLS: ${SMTP_TLS:-1}
+      DOMAIN_CHECK_TIMEOUT: ${DOMAIN_CHECK_TIMEOUT:-12}
+    volumes:
+      - scanner-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  scanner-data:
